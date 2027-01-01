@@ -219,9 +219,9 @@ generated: true
 | [B_20261225_1155_worker-stall-dumps](jiuwenswarm/server/worker/B_20261225_1155_worker-stall-dumps.md) | B | 移除 Worker 卡顿时的定时全线程抓栈 | 刘瑜 | 无独立 D：沿用现有心跳和 Supervisor 恢复协议，仅调整卡顿取证方式。 |
 | [B_20261226_1716_upload-content-and-deliverable-path](jiuwenswarm/B_20261226_1716_upload-content-and-deliverable-path.md) | B | 伪装成文档的压缩包可借软链接下载服务器文件 | yuzengjie01 | 无独立 D：修复既有上传校验与文件交付缺少路径校验的缺陷，不引入新方案。 |
 | [B_20261228_1730_jiuwenbox-gateway-idle-evict](jiuwenswarm/server/B_20261228_1730_jiuwenbox-gateway-idle-evict.md) | B | AgentServer 网关 idle 驱逐误删仍在使用的 jiuwenbox 共享沙箱 | hanjiahui | 无独立 D：无独立设计文档。根因与主修复在 agent-core 沙箱网关；本仓只同步 idle_ttl_seconds 注释，使其与 Box reaper 回收语义一致。主修复记录见 agent-core B_20261228_1730_jiuwenbox-gateway-idle-evict。 |
+| [B_20261229_0944_forced-local-memory-shutdown](jiuwenswarm/server/supervisor/B_20261229_0944_forced-local-memory-shutdown.md) | B | 强制结束托管 Local 后清理运行记录并标记关停失败 | y00841611 | 无独立 D：修复现有 Worker 托管 Local 的强退回执和运行记录，沿用既有生命周期协议，无独立设计。 |
 | [B_20261229_1130_prewarm-drain-timeout](jiuwenswarm/server/runtime/B_20261229_1130_prewarm-drain-timeout.md) | B | 限制前台请求等待已取消预热任务清理的时间 | kdgmpw | 无独立 D：本次局部修复沿用 AgentWarmPool 的会话接管和取消语义，无独立设计。 |
 | [RECHECK_20261209_live-stack-bugs](RECHECK_20261209_live-stack-bugs.md) | B | 真实栈复核 Bug 清单（2026-12-09） | douran | 待核实 |
-| [B_20261229_0944_forced-local-memory-shutdown](jiuwenswarm/server/supervisor/B_20261229_0944_forced-local-memory-shutdown.md) | B | 强制结束托管 Local 后清理运行记录并标记关停失败 | y00841611 | 无独立 D：修复现有 Worker 托管 Local 的强退回执和运行记录，沿用既有生命周期协议，无独立设计。 |
 
 <a id="module-agent_gateway-channel_manager-im_platforms-xiaoyi"></a>
 
@@ -272,6 +272,7 @@ generated: true
 |---|---|---|---|---|
 | [B_20261211_1511_app-market-pending-open](jiuwenswarm/channels/desktop/B_20261211_1511_app-market-pending-open.md) | B | 应用市场重复打开等待原生窗口实际加载结果 | taozhenyu | 无独立 D：局部修复桌面窗口打开结果，沿用应用市场窗口和导航所有权规约。 |
 | [B_20261215_1230_electron-locked-dependencies](scripts/B_20261215_1230_electron-locked-dependencies.md) | B | 修复 Windows Electron 打包重复刷新 JiuwenMemory 导致的依赖校验失败 | XinchenZzz | 无独立 D：恢复既有锁文件约束，沿用外层依赖准备和冻结产物校验流程。 |
+| [B_20261231_1141_single-file-picker](jiuwenswarm/channels/desktop/B_20261231_1141_single-file-picker.md) | B | 修复单文件选择误开父目录并支持按后缀过滤 | lizhiyuan | 无独立 D：问题单 8759 修复现有单文件选择接口，未单独立项设计。 |
 
 <a id="module-extension-runtime"></a>
 
@@ -1682,6 +1683,7 @@ generated: true
 |---|---|---|---|---|
 | [B_20261214_1104_taxonomy-build-budget](jiuwenswarm/server/runtime/skill/B_20261214_1104_taxonomy-build-budget.md) | B | 配置专家目录导致小规模分类索引构建 | lin-xiaoyu | 无独立 D：按 Issue 8177 确认技能与专家合计的构建预算，沿用既有 RPC，无独立设计文档。 |
 | [B_20261230_1158_swarm-skill-expert-publish-check](jiuwenswarm/server/runtime/skill/B_20261230_1158_swarm-skill-expert-publish-check.md) | B | SwarmSkill 缺少专家依赖发布检查 | wangcan103 | 无独立 D：用户已在会话中确认只限制 SwarmSkill Python 脚本中的直接专家引用，本次小范围实现没有独立 D 文档。 |
+| [B_20261230_1758_skill-graph-polling](jiuwenswarm/server/runtime/skill/B_20261230_1758_skill-graph-polling.md) | B | 技能图谱面板轮询进度时反复扫描技能目录 | lin-xiaoyu | 无独立 D：沿用既有状态查询和构建日志，修复 Issue 7645，无独立设计文档。 |
 
 <a id="module-symphony-integration"></a>
 
@@ -1693,6 +1695,7 @@ generated: true
 | [B_20261215_1544_symphony-subagent-todo](jiuwenswarm/agents/harness/common/rails/B_20261215_1544_symphony-subagent-todo.md) | B | Symphony 子智能体提交产物后待办仍显示进行中 | lin-xiaoyu | 无独立 D：复用子智能体已有的待办存储和活动事件，沿用节点产物提交契约。 |
 | [B_20261216_1145_skill-retrieval-loop](jiuwenswarm/B_20261216_1145_skill-retrieval-loop.md) | B | 团队恢复期间 Skill 扫描占用业务事件循环 | lin-xiaoyu | 无独立 D：按用户已确认的跨仓修复方案实施，未独立创建 D 文档。 |
 | [B_20261222_1038_symphony-missing-graph-snapshot](jiuwenswarm/runtime/B_20261222_1038_symphony-missing-graph-snapshot.md) | B | 无图快照时跳过无效的 Symphony 演化提交 | lin-xiaoyu | D-20261221-1454-compose-experience（非本仓或待定位） |
+| [B_20261230_1758_skill-graph-polling](jiuwenswarm/server/runtime/skill/B_20261230_1758_skill-graph-polling.md) | B | 技能图谱面板轮询进度时反复扫描技能目录 | lin-xiaoyu | 无独立 D：沿用既有状态查询和构建日志，修复 Issue 7645，无独立设计文档。 |
 
 <a id="module-team-agent"></a>
 
@@ -1774,6 +1777,7 @@ generated: true
 | ID / 文档 | 类型 | 标题 | 作者 | 关联 D |
 |---|---|---|---|---|
 | [B_20261212_1152_xlsx-single-cell-range](jiuwenswarm/channels/web/frontend/B_20261212_1152_xlsx-single-cell-range.md) | B | XLSX 产物预览因单个单元格的条件格式而加载失败 | taozhenyu | 无独立 D：修复既有 XLSX 预览对单格引用的解析，沿用现有工作簿模型和条件格式规则。 |
+| [B_20261220_0435_heartbeat-max-runs-input](jiuwenswarm/channels/web/frontend/B_20261220_0435_heartbeat-max-runs-input.md) | B | 清空心跳任务的最大触发次数会意外开启不限次数 | taozhenyu | 无独立 D：沿用心跳任务的次数上限和不限次数开关契约，仅修正表单编辑行为，无独立设计。 |
 | [B_20261221_1625_theme-surface-slots](jiuwenswarm/channels/web/frontend/B_20261221_1625_theme-surface-slots.md) | B | 主题壁纸下项目目录条透明度与输入框不一致，侧栏、悬停和对话气泡不跟随主题 | Song Haoran | 无独立 D：沿用 agent-gateway Extension V2 受控外观规约 S_08 的配色部件，只扩展其 tokens 白名单并修正样式读取的变量，无独立 D。 |
 | [B_20261222_1604_rsi-rea-theme-background](jiuwenswarm/channels/web/frontend/B_20261222_1604_rsi-rea-theme-background.md) | B | 主题壁纸下 RSI 与逆向工程页面不显示背景，抽屉和全屏画布透出下层内容 | Song Haoran | 无独立 D：沿用 agent-gateway Extension V2 受控外观规约 S_08 的半透明派生，只把两个页面写死的颜色改为读取已有的表面变量，无独立 D。 |
 | [B_20261222_1803_knowledge-memory-theme-background](jiuwenswarm/channels/web/frontend/B_20261222_1803_knowledge-memory-theme-background.md) | B | 主题壁纸下知识页与记忆管理页不显示背景 | Song Haoran | 无独立 D：沿用 agent-gateway Extension V2 受控外观规约 S_08 的半透明派生，知识页改读已有的表面变量，记忆页把同一组变量传给内嵌的 Portal 文档，无独立 D。 |
@@ -1784,7 +1788,11 @@ generated: true
 | [B_20261228_2227_a4p-recursive-directory-scopes](jiuwenswarm/agents/harness/common/a4p/B_20261228_2227_a4p-recursive-directory-scopes.md) | B | A4P 目录汇总重复申请与递归文件范围 | yukuanj | 无独立 D：按问题 GitHub-16341 的截图、现有文件授权逻辑与用户确认的四工具递归范围修复，无独立设计文档。 |
 | [B_20261230_1158_swarm-skill-expert-publish-check](jiuwenswarm/server/runtime/skill/B_20261230_1158_swarm-skill-expert-publish-check.md) | B | SwarmSkill 缺少专家依赖发布检查 | wangcan103 | 无独立 D：用户已在会话中确认只限制 SwarmSkill Python 脚本中的直接专家引用，本次小范围实现没有独立 D 文档。 |
 | [B_20261230_1450_external-expert-avatar-badge](jiuwenswarm/channels/web/frontend/B_20261230_1450_external-expert-avatar-badge.md) | B | SwarmFlow 第三方 Harness 专家缺少星标 | wangcan103 | 无独立 D：修复已有专家头像标识在外部运行时下的遗漏，不引入独立设计。 |
+| [B_20261231_1141_single-file-picker](jiuwenswarm/channels/desktop/B_20261231_1141_single-file-picker.md) | B | 修复单文件选择误开父目录并支持按后缀过滤 | lizhiyuan | 无独立 D：问题单 8759 修复现有单文件选择接口，未单独立项设计。 |
+| [B_20261230_1758_skill-graph-polling](jiuwenswarm/server/runtime/skill/B_20261230_1758_skill-graph-polling.md) | B | 技能图谱面板轮询进度时反复扫描技能目录 | lin-xiaoyu | 无独立 D：沿用既有状态查询和构建日志，修复 Issue 7645，无独立设计文档。 |
 | [RECHECK_20261209_live-stack-bugs](RECHECK_20261209_live-stack-bugs.md) | B | 真实栈复核 Bug 清单（2026-12-09） | douran | 待核实 |
+| [B_20261211_1425_archived-tasks-pagination-retry](jiuwenswarm/channels/web/frontend/B_20261211_1425_archived-tasks-pagination-retry.md) | B | 已归档任务加载更多失败后保留列表并重试当前页 | taozhenyu | 无独立 D：修复归档页的分页失败恢复，沿用现有列表协议与设置页控件。 |
+| [B_20261227_0617_quoted-mermaid-fences](jiuwenswarm/channels/web/frontend/B_20261227_0617_quoted-mermaid-fences.md) | B | Markdown 引用块内已闭合的 Mermaid 图只显示源码 | taozhenyu | 无独立 D：修复现有 Markdown 图表渲染器对围栏闭合状态的判断，沿用原有分派规则，无独立设计。 |
 
 <a id="module-unclassified"></a>
 
