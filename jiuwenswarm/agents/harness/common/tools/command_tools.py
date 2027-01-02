@@ -20,6 +20,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from openjiuwen.core.foundation.tool import tool
+from openjiuwen.core.sys_operation.shell_discovery import (
+    available_bash as _available_bash,
+    available_sh as _available_sh,
+    git_bash_environment,
+)
 from openjiuwen.core.sys_operation.shell_process_registry import (
     consume_shell_session_cancelled,
     register_shell_process,
@@ -300,6 +305,28 @@ _POWERSHELL_TOKENS = (
     "$null",
     "$true",
     "$false",
+)
+
+# Approved verbs (`Get-Verb`) plus the unapproved ones used by built-in *-Object cmdlets. Matching any
+# `word-word` name instead would also catch CLIs such as docker-compose, pre-commit and apt-get.
+_CMDLET_VERBS = (
+    "add", "approve", "assert", "backup", "block", "build", "checkpoint", "clear", "close", "compare",
+    "complete", "compress", "confirm", "connect", "convert", "convertfrom", "convertto", "copy", "debug",
+    "deny", "deploy", "disable", "disconnect", "dismount", "edit", "enable", "enter", "exit", "expand",
+    "export", "find", "foreach", "format", "get", "grant", "group", "hide", "import", "initialize",
+    "install", "invoke", "join", "limit", "lock", "measure", "merge", "mount", "move", "new", "open",
+    "optimize", "out", "ping", "pop", "protect", "publish", "push", "read", "receive", "redo", "register",
+    "remove", "rename", "repair", "request", "reset", "resize", "resolve", "restart", "restore", "resume",
+    "revoke", "save", "search", "select", "send", "set", "show", "skip", "sort", "split", "start", "step",
+    "stop", "submit", "suspend", "switch", "sync", "tee", "test", "trace", "unblock", "undo", "uninstall",
+    "unlock", "unprotect", "unpublish", "unregister", "update", "use", "wait", "watch", "where", "write",
+)
+_CMDLET_NAME_PATTERN = re.compile(rf"(?:{'|'.join(_CMDLET_VERBS)})-[a-z][a-z0-9]*(?=\s|$)", re.IGNORECASE)
+# `<<TAG ... TAG`, or up to the end when unterminated; `<<<` is a here-string and has no body.
+_HEREDOC_PATTERN = re.compile(
+    r"""(?<!<)<<-?[ \t]*(?P<quote>['"]?)(?P<tag>[A-Za-z_]\w*)(?P=quote)(?P<rest>[^\r\n]*)\r?\n"""
+    r""".*?(?:^[ \t]*(?P=tag)[ \t]*\r?$|\Z)""",
+    re.DOTALL | re.MULTILINE,
 )
 
 _VALID_SHELL_TYPES = {"auto", "cmd", "powershell", "bash", "sh"}
@@ -658,7 +685,7 @@ def _looks_like_powershell(command: str) -> bool:
         return True
     if re.search(r"(^|[\s;(])\$[A-Za-z_][A-Za-z0-9_]*", command):
         return True
-    return False
+    return _has_cmdlet_segment(command)
 
 
 def _available_powershell() -> str:
@@ -673,66 +700,6 @@ def _available_powershell() -> str:
         if resolved:
             return resolved
     return "powershell"
-
-
-def _is_wsl_bash_path(path: str) -> bool:
-    normalized = os.path.normcase(os.path.normpath(path))
-    system_root = os.path.normcase(os.path.normpath(os.environ.get("SystemRoot") or r"C:\Windows"))
-    return normalized == os.path.join(system_root, "system32", "bash.exe") or (
-        "\\microsoft\\windowsapps\\bash.exe" in normalized
-    )
-
-
-def _git_bash_candidates() -> list[Path]:
-    candidates: list[Path] = []
-    env_path = os.environ.get("GIT_BASH") or os.environ.get("GIT_BASH_PATH")
-    if env_path:
-        candidates.append(Path(env_path))
-
-    for root in (
-        os.environ.get("ProgramFiles"),
-        os.environ.get("ProgramFiles(x86)"),
-        os.environ.get("LocalAppData") and str(Path(os.environ["LocalAppData"]) / "Programs"),
-    ):
-        if root:
-            candidates.append(Path(root) / "Git" / "bin" / "bash.exe")
-
-    git_path = shutil.which("git")
-    if git_path:
-        git_exe = Path(git_path)
-        candidates.append(git_exe.parent.parent / "bin" / "bash.exe")
-
-    return candidates
-
-
-def _available_git_bash() -> str | None:
-    if os.name != "nt":
-        return None
-    for candidate in _git_bash_candidates():
-        if candidate.exists():
-            return str(candidate)
-    return None
-
-
-def _available_bash(*, allow_wsl: bool = True) -> str | None:
-    if os.name == "nt":
-        git_bash = _available_git_bash()
-        if git_bash:
-            return git_bash
-    resolved = shutil.which("bash")
-    if resolved and (allow_wsl or not _is_wsl_bash_path(resolved)):
-        return resolved
-    return None
-
-
-def _available_sh() -> str | None:
-    if os.name == "nt":
-        git_bash = _available_git_bash()
-        if git_bash:
-            sh_path = Path(git_bash).parent.parent / "usr" / "bin" / "sh.exe"
-            if sh_path.exists():
-                return str(sh_path)
-    return shutil.which("sh")
 
 
 def _strip_matching_quotes(value: str) -> str:
@@ -793,6 +760,19 @@ def _segment_base_command(segment: str) -> str:
         return ""
     base = _strip_matching_quotes(tokens[0]).rsplit("/", maxsplit=1)[-1].rsplit("\\", maxsplit=1)[-1].lower()
     return base[:-4] if base.endswith(".exe") else base
+
+
+def _has_cmdlet_segment(command: str) -> bool:
+    """Return whether any command segment starts with a Verb-Noun cmdlet name."""
+    # Heredoc bodies are data: a line such as "Read-only mode" is not a cmdlet.
+    command = _HEREDOC_PATTERN.sub(lambda match: match.group("rest"), command)
+    for segment in _split_shell_segments(command):
+        # Match the raw text: a path such as ./start-server is a script, not a cmdlet.
+        match = _CMDLET_NAME_PATTERN.match(segment)
+        # An executable of that name on PATH (wait-on, test-storybook) is a CLI, not a cmdlet.
+        if match and shutil.which(match.group()) is None:
+            return True
+    return False
 
 
 def _looks_like_posix(command: str) -> bool:
@@ -1016,6 +996,14 @@ def _execution_process_environment() -> dict[str, str]:
     return env
 
 
+def _command_process_environment(plan: list[str] | str, resolved_shell: str) -> dict[str, str]:
+    """Return the environment for a resolved execution plan."""
+    env = _execution_process_environment()
+    if os.name == "nt" and resolved_shell == "bash":
+        env.update(git_bash_environment(plan[0]))
+    return env
+
+
 def _run_command_sync(
     command: str,
     timeout_seconds: int,
@@ -1035,7 +1023,7 @@ def _run_command_sync(
         cwd=str(workdir),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        env=_execution_process_environment(),
+        env=_command_process_environment(plan, resolved_shell),
         **popen_kw,
     )
     sid = (session_id or "").strip()
@@ -1150,7 +1138,7 @@ def _run_command_background(
         text=True,
         encoding="utf-8",
         errors="replace",
-        env=_execution_process_environment(),
+        env=_command_process_environment(plan, resolved_shell),
         **popen_kw,
     )
     try:
